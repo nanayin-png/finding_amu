@@ -42,6 +42,8 @@
   #timerBarOuter { height:10px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin-top:4px; box-shadow:inset 0 1px 3px rgba(0,0,0,.5); }
   #timerBar { height:100%; width:100%; border-radius:6px; background:linear-gradient(90deg,#b04df0,#7b2d8e); transition:width .12s linear; }
   #timerBar.low { background:linear-gradient(90deg,#ff5a4e,#d81f3c); }
+  #totalClock { margin-top:4px; font-size:12px; font-weight:900; color:#ffd23e;
+    font-variant-numeric:tabular-nums; text-shadow:0 1px 5px rgba(0,0,0,.85); white-space:nowrap; }
   #chances { flex:0 0 auto; text-align:center; }
   #chances .dots { display:flex; gap:6px; justify-content:center; }
   #chances .dot {
@@ -230,7 +232,7 @@
   .resultTitle { font-size:clamp(26px,6.5vw,36px); font-weight:900; text-align:center; margin:8px 0 0; line-height:1.25; }
   .resultDesc { text-align:center; margin:10px 0 0; font-size:15.5px; line-height:1.65; color:#f0e6ff; }
   .scoreLine { text-align:center; margin-top:12px; font-size:15px; font-weight:700; color:#cbb3ea; }
-  .scoreLine b { font-size:30px; color:#ffd23e; font-variant-numeric:tabular-nums; }
+  .scoreLine b { font-size:21px; color:#ffd23e; font-variant-numeric:tabular-nums; }
 
   #errBox {
     position:fixed; z-index:99; left:12px; right:12px; top:12px;
@@ -305,6 +307,7 @@
         <div id="timerNum">60<small> 秒</small></div>
       </div>
       <div id="timerBarOuter"><div id="timerBar"></div></div>
+      <div id="totalClock">整體時間 0:00（含失敗重試）</div>
     </div>
     <div id="chances">
       <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
@@ -330,7 +333,8 @@
     <p class="gameSub">FINDING AMU</p>
     <p class="desc">這位穿著<b>紫色羽絨外套</b>、燙著捲髮的阿母，臉還空空的。
       上傳一張阿母的照片，把臉合成上去——接著你要一路找她：
-      <b>捷運站 → 菜市場 → 百貨公司 → 機場 → 宇宙</b>，五關全過還有排行榜和合照留念！</p>
+      <b>捷運站 → 菜市場 → 百貨公司 → 機場 → 宇宙</b>，五關全過還有排行榜和合照留念！
+      成績算的是<b>整體時間</b>：從第一關開始，失敗重試花的時間也全部算進去，越快找到阿母分數越高！</p>
 
     <div id="cropArea" class="hidden">
       <div id="cropBox">
@@ -391,7 +395,7 @@
     <div class="resultEmoji" id="resultEmoji">🎉</div>
     <h2 class="resultTitle" id="resultTitle">找到了！</h2>
     <p class="resultDesc" id="resultDesc"></p>
-    <div class="scoreLine hidden" id="scoreLine">得分 <b id="scoreNum">0</b></div>
+    <div class="scoreLine hidden" id="scoreLine"></div>
     <div class="btnRow">
       <button class="btn primary big hidden" id="nextLevelBtn" type="button">前往第二關：菜市場 →</button>
     </div>
@@ -409,7 +413,7 @@
     <h2 class="resultTitle">五關全數通關！</h2>
     <p class="resultDesc">捷運站、菜市場、百貨公司、機場、宇宙——阿母不管躲去哪裡，連外星人都幫不了她，都被你找到了！</p>
     <div class="finalStats" id="finalStats"></div>
-    <p class="formulaNote">分數算法：每關基本分 300 分，加上剩餘時間比例 × 1200 分，再加上剩餘機會 × 150 分；五關加總就是總分。找得越快、認錯越少，分數越高！</p>
+    <p class="formulaNote">計分方式：成績算「整體時間」——從第一關開始到第五關找到阿母為止，每一次嘗試花的時間全部累計，包含逾時失敗、認錯 3 次失敗和重試的時間，不會只算找到的那一次。總分 10000 分起跳，整體時間每多 1 秒扣 5 分（最低 0 分），所以整體越快找到阿母，分數越高！</p>
 
     <h3 class="boardTitle">🏅 排行榜（前五名）</h3>
     <div id="nameRow">
@@ -496,13 +500,16 @@ var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mot
 /* ================= audio =================
    All sound is synthesized with WebAudio (no audio files), so the
    single-file GitHub build sounds the same as this one:
-   - 台灣鄉土味 BGM per level (title theme too): bright, bouncy
-     major-pentatonic tunes in the old Taiwanese-song spirit but
-     cheerful — like mom happily browsing the market, not homesick.
-     A synthesized singing voice （啊/喔 formant hum with vibrato)
-     carries every melody up front, doubled softly by nakasi organ,
-     accordion, bright erhu, yueqin, dizi and light 鑼鼓鈸; the
-     market gets an auntie chorus. PA announcements duck voice+music.
+   - A DIFFERENT BGM per scene (title theme too), so no two scenes
+     sound alike: each has its own key, tempo, rhythm feel,
+     instrumentation and original 16-bar melody (A + B sections) —
+     title 台語老歌風 (G, erhu), MRT 那卡西 (C, organ+accordion,
+     syncopated), market 廟會 (D, 鑼鼓鈸+月琴+嗩吶+auntie chorus),
+     dept folk-jazz (F, piano+erhu+brushes, swing), airport travel
+     (A, dizi+guitar+wind bells), space synth (E, synth pad+star
+     bells+ethereal voice). All bright and cheerful, never mournful;
+     a synthesized singing voice （啊/喔 formant hum with vibrato)
+     carries every melody up front. PA announcements duck the music.
    - crowd chatter ambience per level (market loudest, airport echoey)
    - Bannan-line train arriving / doors / departing, synced to the
      train phases, plus station announcements
@@ -700,17 +707,15 @@ function sfxLose(){
   voiceBlip(1.55,0.05,150); voiceBlip(1.75,0.045,135);
 }
 
-/* ---------- BGM: 台灣鄉土味・輕快版 ----------
-   Original melodies (no copyrighted tunes): bright major pentatonic
-   （宮調 C D E G A), bouncy eighth-note rhythms, nakasi organ +
-   accordion oom-pah, bright erhu (no sobbing slides), yueqin, dizi,
-   light temple-fair 鑼鼓鈸. The lead is a synthesized singing voice
-   humming 啊/喔 (formant filters + vibrato + breath), mixed clearly
-   above the accompaniment; instruments only double it softly, and
-   the market adds a three-auntie chorus. Voice and music share
-   musicGain, so PA ducking lowers both together.
-   Each track is an 8-bar loop of eighth-note steps (64 steps);
-   melody notes are [step, midi, lengthInSteps]. */
+/* ---------- BGM: 每個場景一首不同的歌 ----------
+   Six original melodies (no copyrighted tunes), one per scene, each
+   in its own key / tempo / rhythm / instrumentation — see TRACKS.
+   The lead is a synthesized singing voice humming 啊/喔 (formant
+   filters + vibrato + breath), mixed clearly above the
+   accompaniment; instruments only double it softly, and the market
+   adds a three-auntie chorus. Voice and music share musicGain, so
+   PA ducking lowers both together. Each track loops 16 bars of
+   eighth-note steps (128 steps, A + B sections). */
 function mtof(m){ return 440*Math.pow(2,(m-69)/12); }
 function envGain(t,vol,attack,dur,release){
   var g=AC.createGain(), rel=(release==null?Math.min(0.15,dur*0.3):release);
@@ -952,126 +957,146 @@ function shakerHit(t,vol,brush){
   noiseAt(t,brush?0.17:0.045,'highpass',brush?5200:7600,brush?5200:7600,
           vol,musicGain,0.004,0.03);
 }
-/* chord progressions (midi): bright major-key folk changes */
-var PROG_SUNNY=[ /* C-F-C-G, market festive */
-  {b:48,c:[60,64,67]},{b:41,c:[53,57,60]},{b:48,c:[60,64,67]},{b:43,c:[59,62,67]},
-  {b:48,c:[60,64,67]},{b:41,c:[53,57,60]},{b:43,c:[59,62,67]},{b:48,c:[60,64,67]}];
-var PROG_WARM=[ /* C-Am-F-G, warm and cheerful */
-  {b:48,c:[60,64,67]},{b:45,c:[57,60,64]},{b:41,c:[53,57,60]},{b:43,c:[59,62,67]},
-  {b:48,c:[60,64,67]},{b:45,c:[57,60,64]},{b:41,c:[53,57,60]},{b:43,c:[59,62,67]}];
-var PROG_POP=[ /* 那卡西台式流行 Am-F-C-G */
-  {b:45,c:[57,60,64]},{b:41,c:[53,57,60]},{b:48,c:[60,64,67]},{b:43,c:[59,62,67]},
-  {b:45,c:[57,60,64]},{b:41,c:[53,57,60]},{b:48,c:[60,64,67]},{b:43,c:[59,62,67]}];
-var PROG_FOLK=[ /* 百貨: C 宮調民謠 */
-  {b:48,c:[60,64,67]},{b:45,c:[57,60,64]},{b:41,c:[57,60,65]},{b:43,c:[59,62,67]},
-  {b:48,c:[60,64,67]},{b:45,c:[57,60,64]},{b:43,c:[59,62,67]},{b:48,c:[60,64,67]}];
-var TRACKS={
-  /* 標題: 阿母開心逛市場的主題曲 — 人聲哼唱主奏, 二胡明亮跟唱,
-     那卡西電子琴 + 手風琴 oom-pah, 鑼鼓輕敲 */
-  0:{style:'title', bpm:112, lead:'erhu', leadVol:0.045, voiceVol:0.17, echo:0.16, bars:PROG_WARM,
-     notes:[[0,76,1],[1,79,1],[2,76,1],[3,74,1],[4,72,2],[6,74,2],
-            [8,69,1],[9,72,1],[10,76,2],[12,74,1],[13,72,1],[14,69,2],
-            [16,72,1],[17,74,1],[18,76,1],[19,79,1],[20,81,2],[22,79,2],
-            [24,79,1],[25,76,1],[26,74,2],[28,74,1],[29,76,1],[30,74,2],
-            [32,76,1],[33,79,1],[34,76,1],[35,74,1],[36,72,2],[38,74,2],
-            [40,69,1],[41,72,1],[42,76,1],[43,74,1],[44,72,2],[46,69,2],
-            [48,72,1],[49,74,1],[50,76,2],[52,79,1],[53,76,1],[54,74,2],
-            [56,74,1],[57,76,1],[58,79,2],[60,74,2],[62,72,2]]},
-  /* 第一關捷運: 輕快那卡西, 人聲主唱 + 電子琴跟唱 + 手風琴 oom-pah */
-  1:{style:'nakasi', bpm:124, lead:'organ', leadVol:0.05, voiceVol:0.165, echo:0.1, bars:PROG_POP,
-     notes:[[0,72,1],[1,76,1],[2,79,1],[3,76,1],[4,72,1],[5,74,1],[6,76,2],
-            [8,74,1],[9,72,1],[10,69,1],[11,72,1],[12,74,2],[14,72,2],
-            [16,76,1],[17,79,1],[18,81,1],[19,79,1],[20,76,2],[22,74,2],
-            [24,74,1],[25,79,1],[26,74,1],[27,79,1],[28,76,2],[30,74,2],
-            [32,72,1],[33,76,1],[34,79,1],[35,76,1],[36,81,2],[38,79,2],
-            [40,79,1],[41,76,1],[42,74,1],[43,72,1],[44,74,2],[46,72,2],
-            [48,72,1],[49,74,1],[50,76,1],[51,79,1],[52,76,2],[54,74,2],
-            [56,74,1],[57,72,1],[58,69,2],[60,74,2],[62,76,2]]},
-  /* 第二關菜市場: 最鄉土也最熱鬧 — 阿姨三人合唱主奏, 嗩吶輕輕跟,
-     廟會鑼鼓鈸輕敲 + 月琴掃弦 */
-  2:{style:'market', bpm:140, lead:'suona', leadVol:0.028, voiceVol:0.115, chorus:true, echo:0.07, bars:PROG_SUNNY,
-     notes:[[0,76,1],[1,76,1],[2,79,1],[3,76,1],[4,72,1],[5,74,1],[6,76,2],
-            [8,79,1],[9,76,1],[10,74,1],[11,72,1],[12,74,2],[14,76,2],
-            [16,72,1],[17,74,1],[18,76,1],[19,79,1],[20,81,2],[22,79,2],
-            [24,79,1],[25,76,1],[26,74,1],[27,76,1],[28,74,2],[30,72,2],
-            [32,76,1],[33,79,1],[34,81,1],[35,79,1],[36,76,2],[38,74,2],
-            [40,72,1],[41,74,1],[42,76,1],[43,74,1],[44,72,2],[46,69,2],
-            [48,74,1],[49,76,1],[50,79,2],[52,76,1],[53,74,1],[54,72,2],
-            [56,72,1],[57,74,1],[58,76,2],[60,79,1],[61,76,1],[62,72,2]]},
-  /* 第三關百貨: 人聲哼唱 + 二胡明亮跟唱, 民謠鋼琴琶音跳躍伴奏 */
-  3:{style:'dept', bpm:108, swing:0.04, lead:'erhu', leadVol:0.042, voiceVol:0.165, echo:0.15, bars:PROG_FOLK,
-     notes:[[0,72,2],[2,76,1],[3,74,1],[4,72,2],[6,69,2],
-            [8,69,2],[10,72,1],[11,74,1],[12,76,2],[14,74,2],
-            [16,74,2],[18,72,1],[19,74,1],[20,76,2],[22,79,2],
-            [24,79,2],[26,76,1],[27,74,1],[28,74,2],[30,72,2],
-            [32,76,2],[34,79,1],[35,76,1],[36,74,2],[38,72,2],
-            [40,72,2],[42,69,1],[43,72,1],[44,74,2],[46,76,2],
-            [48,74,2],[50,79,1],[51,76,1],[52,74,2],[54,72,2],
-            [56,72,2],[58,74,1],[59,76,1],[60,72,4]]},
-  /* 第四關機場: 溫暖輕快 — 人聲哼唱主奏, 笛子高八度輕輕點綴,
-     那卡西 + 手風琴輕快伴奏, 風鈴閃亮 */
-  4:{style:'airport', bpm:104, lead:'dizi', leadOct:12, leadVol:0.035, voiceVol:0.17, echo:0.22, bars:PROG_WARM,
-     notes:[[0,72,2],[2,74,1],[3,76,1],[4,79,2],[6,76,2],
-            [8,76,2],[10,74,1],[11,72,1],[12,69,2],[14,72,2],
-            [16,72,2],[18,74,1],[19,76,1],[20,74,2],[22,72,2],
-            [24,74,2],[26,76,1],[27,79,1],[28,76,2],[30,74,2],
-            [32,76,2],[34,79,1],[35,81,1],[36,79,2],[38,76,2],
-            [40,76,2],[42,74,1],[43,72,1],[44,74,2],[46,69,2],
-            [48,69,2],[50,72,1],[51,74,1],[52,76,2],[54,74,2],
-            [56,74,2],[58,72,1],[59,74,1],[60,72,4]]},
-  /* 第五關宇宙: 輕快鄉土人聲主唱不變, 加太空合成器墊底、
-     風鈴星星聲與笛子高八度, 明亮不哀傷 */
-  5:{style:'space', bpm:116, lead:'dizi', leadOct:12, leadVol:0.032, voiceVol:0.17, echo:0.34, bars:PROG_WARM,
-     notes:[[0,76,1],[1,79,1],[2,81,1],[3,79,1],[4,76,2],[6,74,2],
-            [8,72,1],[9,74,1],[10,76,2],[12,79,1],[13,76,1],[14,74,2],
-            [16,76,1],[17,79,1],[18,81,2],[20,84,1],[21,81,1],[22,79,2],
-            [24,79,1],[25,76,1],[26,74,1],[27,72,1],[28,74,2],[30,76,2],
-            [32,76,1],[33,79,1],[34,81,1],[35,79,1],[36,76,2],[38,74,2],
-            [40,69,1],[41,72,1],[42,76,2],[44,74,1],[45,72,1],[46,69,2],
-            [48,72,1],[49,74,1],[50,76,1],[51,79,1],[52,81,2],[54,79,2],
-            [56,76,1],[57,74,1],[58,72,2],[60,74,2],[62,76,2]]}
+/* ---- extra instruments for the distinct per-scene tracks ---- */
+function guitarNote(midi,t,vol,echo){ /* 木吉他撥弦 (airport) */
+  if(!AC) return;
+  var freq=mtof(midi), dur=1.15;
+  var f=AC.createBiquadFilter(); f.type='lowpass';
+  f.frequency.setValueAtTime(2400,t);
+  f.frequency.exponentialRampToValueAtTime(700,t+0.5);
+  var g=envGain(t,vol,0.004,dur,dur*0.95);
+  f.connect(g); g.connect(musicGain); sendEcho(g,echo);
+  [['triangle',1,1],['sine',2,0.32],['sine',3,0.1]].forEach(function(p){
+    var o=oscTo(p[0],freq*p[1],t,dur,0);
+    var pg=AC.createGain(); pg.gain.value=p[2];
+    o.connect(pg); pg.connect(f);
+  });
+  noiseAt(t,0.025,'bandpass',3200,3200,vol*0.22,musicGain,0.002,echo*0.5);
+}
+function synthPad(midis,t,dur,vol,echo){ /* 太空合成器墊底 (space) */
+  if(!AC) return;
+  var f=AC.createBiquadFilter(); f.type='lowpass'; f.Q.value=0.7;
+  f.frequency.setValueAtTime(650,t);
+  f.frequency.linearRampToValueAtTime(1500,t+dur*0.55);
+  f.frequency.linearRampToValueAtTime(750,t+dur);
+  var g=envGain(t,vol,Math.min(0.9,dur*0.35),dur,Math.min(0.9,dur*0.35));
+  f.connect(g); g.connect(musicGain); sendEcho(g,echo);
+  midis.forEach(function(m){
+    var freq=mtof(m);
+    [-7,7].forEach(function(det){
+      var o=oscTo('triangle',freq,t,dur,det);
+      var pg=AC.createGain(); pg.gain.value=0.5;
+      o.connect(pg); pg.connect(f);
+    });
+    var s=oscTo('sine',freq*2,t,dur,0);
+    var sg=AC.createGain(); sg.gain.value=0.12;
+    s.connect(sg); sg.connect(f);
+  });
+}
+/* chord dictionary + 16-bar progressions. Every scene gets its own
+   key, tempo, rhythm feel, instrumentation AND melody (16 bars =
+   128 eighth-note steps, A section + B section) so no two scenes
+   sound like variations of one tune. Melodies are written as
+   "midi:length" tokens per bar (8 steps a bar, "-:n" = rest). */
+var CH={
+  G:{b:43,c:[55,59,62]}, Em:{b:40,c:[52,55,59]}, C:{b:48,c:[60,64,67]},
+  Am:{b:45,c:[57,60,64]}, D:{b:50,c:[57,62,66]}, F:{b:41,c:[53,57,60]},
+  Bb:{b:46,c:[58,62,65]}, Gm:{b:43,c:[55,58,62]}, Dm:{b:50,c:[57,62,65]},
+  A:{b:45,c:[57,61,64]}, E:{b:40,c:[52,56,59]}, Bm:{b:47,c:[59,62,66]},
+  'F#m':{b:42,c:[54,57,61]}, 'C#m':{b:49,c:[61,64,68]}, B:{b:47,c:[59,63,66]}
 };
+function prog(s){ return s.split(' ').map(function(k){ return CH[k]; }); }
+function parseMelody(str){
+  var notes=[], step=0;
+  str.split('|').forEach(function(bar){
+    bar.trim().split(/\s+/).forEach(function(tok){
+      var p=tok.split(':'), len=parseInt(p[1],10);
+      if(p[0]!=='-') notes.push([step,parseInt(p[0],10),len]);
+      step+=len;
+    });
+  });
+  return notes;
+}
+var TRACKS={
+  /* 標題: G大調台語老歌風主題曲 — 人聲主唱 + 二胡跟唱, 抒情長句,
+     手風琴 oom-pah, 月琴填空, B段加弦樂襯底 */
+  0:{style:'title', bpm:100, swing:0.06, lead:'erhu', leadVol:0.04, voiceVol:0.175, echo:0.18,
+     bars:prog('G Em C D G Em Am D C G Am Em C Am G D'),
+     melody:'71:2 74:1 76:1 74:2 71:2 | 69:2 71:1 72:1 71:2 67:2 | 72:2 76:1 74:1 72:2 69:2 | 74:3 71:1 69:2 66:2 | 71:2 74:1 76:1 79:2 76:2 | 76:2 74:1 72:1 71:2 69:2 | 69:1 72:1 76:2 74:2 71:2 | 74:2 71:1 69:1 66:2 62:2 | 72:2 76:2 79:2 76:2 | 74:2 71:2 67:2 71:2 | 69:2 72:2 76:2 74:2 | 76:2 74:1 71:1 69:2 67:2 | 72:1 74:1 76:2 74:1 72:1 69:2 | 69:2 66:1 69:1 74:2 71:2 | 71:3 69:1 67:4 | -:2 71:1 74:1 76:2 74:2'},
+  /* 第一關捷運: C大調輕快都市那卡西 — 切分音短句, 電子琴主奏跟唱 +
+     反拍和弦切分, 手風琴, 驅動貝斯, 節奏明快 */
+  1:{style:'nakasi', bpm:132, lead:'organ', leadVol:0.055, voiceVol:0.165, echo:0.1,
+     bars:prog('C G Am F C G F G C G Am F Dm G C G'),
+     melody:'72:1 72:1 76:1 -:1 79:1 76:1 72:2 | 74:1 74:1 71:1 -:1 74:1 79:1 74:2 | 69:1 72:1 76:1 -:1 76:1 72:1 69:2 | 65:1 69:1 72:1 -:1 74:1 72:1 69:2 | 72:1 72:1 76:1 -:1 81:1 79:1 76:2 | 74:1 79:1 74:1 -:1 71:1 74:1 67:2 | 65:1 65:1 69:1 72:1 74:1 72:1 69:2 | 71:1 74:1 79:1 -:1 74:1 71:1 74:2 | 76:1 76:1 79:1 -:1 84:1 81:1 79:2 | 79:1 76:1 74:1 -:1 76:1 72:1 69:2 | 69:1 72:1 76:1 81:1 79:1 76:1 72:2 | 77:1 76:1 74:1 72:1 74:1 69:1 65:2 | 74:1 74:1 77:1 -:1 77:1 74:1 69:2 | 71:1 74:1 79:1 74:1 71:1 67:1 71:2 | 72:2 76:2 79:2 76:2 | 74:1 71:1 74:1 -:1 79:2 -:2'},
+  /* 第二關菜市場: D大調廟會 — 阿姨三人合唱喊唱式重複句, 嗩吶跟唱,
+     鑼鼓鈸 + 月琴掃弦, 全場最熱鬧, B段嗩吶更亮 */
+  2:{style:'market', bpm:146, lead:'suona', leadVol:0.026, voiceVol:0.115, chorus:true, echo:0.07,
+     bars:prog('D G D A D G A D D G D A Bm G D A'),
+     melody:'74:1 74:1 78:1 74:1 81:2 78:2 | 79:1 79:1 78:1 76:1 74:2 78:2 | 74:1 74:1 78:1 74:1 69:2 74:2 | 73:1 76:1 81:1 76:1 73:2 69:2 | 74:1 78:1 81:1 78:1 74:2 78:2 | 79:1 81:1 79:1 78:1 76:2 74:2 | 73:1 73:1 76:1 81:1 76:2 73:2 | 74:2 78:2 74:4 | 81:1 81:1 78:1 81:1 86:2 81:2 | 79:1 81:1 79:1 78:1 74:2 78:2 | 78:1 78:1 81:1 78:1 74:2 69:2 | 73:1 76:1 81:1 76:1 81:2 76:2 | 71:1 74:1 78:1 74:1 71:2 74:2 | 79:1 78:1 76:1 74:1 76:2 73:2 | 74:1 74:1 78:1 81:1 74:4 | -:2 74:1 78:1 81:2 78:2'},
+  /* 第三關百貨: F大調優雅民謠爵士 — 人聲長線條 + 二胡, 民謠鋼琴
+     和弦伴奏, 走路貝斯, 輕爵士鼓刷 swing */
+  3:{style:'dept', bpm:96, swing:0.13, lead:'erhu', leadVol:0.036, voiceVol:0.17, echo:0.16,
+     bars:prog('F Dm Bb C F Dm Gm C Bb F Gm Dm Bb C F C'),
+     melody:'77:3 76:1 74:2 72:2 | 74:2 72:1 69:1 65:2 69:2 | 70:3 69:1 65:2 69:2 | 72:2 71:1 72:1 76:2 72:2 | 77:2 81:1 79:1 77:2 74:2 | 74:3 72:1 69:2 72:2 | 74:2 70:2 74:2 77:2 | 76:3 74:1 72:2 69:2 | 70:2 74:2 77:2 74:2 | 77:2 76:1 74:1 72:2 69:2 | 74:2 77:2 81:2 79:2 | 77:3 74:1 72:2 69:2 | 70:1 72:1 74:2 77:2 74:2 | 76:2 72:2 76:2 79:2 | 77:4 74:2 72:2 | 72:3 71:1 72:4'},
+  /* 第四關機場: A大調開闊旅行感 — 人聲大跳進長音留白, 笛子高八度,
+     吉他撥弦 + 風鈴, 節奏舒緩但明亮 */
+  4:{style:'airport', bpm:92, lead:'dizi', leadOct:12, leadVol:0.032, voiceVol:0.175, echo:0.24,
+     bars:prog('A E F#m D A E D E A E F#m D Bm E A E'),
+     melody:'69:2 76:2 73:2 71:2 | 71:2 68:2 64:4 | 73:2 76:2 81:2 76:2 | 74:3 73:1 71:2 69:2 | 69:2 76:2 73:2 71:2 | 76:2 74:1 73:1 71:4 | 74:2 73:2 71:2 68:2 | 71:3 73:1 76:4 | 81:2 76:2 73:2 76:2 | 76:2 74:1 73:1 71:2 68:2 | 73:2 76:2 81:2 83:2 | 81:3 76:1 74:2 73:2 | 71:2 74:2 76:2 74:2 | 76:2 73:2 68:2 71:2 | 69:4 76:2 73:2 | 71:2 68:2 76:4'},
+  /* 第五關宇宙: E大調太空 — 人聲空靈哼唱 (喔母音+長回音) 寬廣跳進,
+     太空合成器墊底, 星星風鈴琶音, 笛子微光點綴, 無鄉土 oom-pah */
+  5:{style:'space', bpm:104, lead:'dizi', leadOct:12, leadVol:0.024, voiceVol:0.17, echo:0.45, vowel:'o',
+     bars:prog('E A C#m B E A B E E A C#m B A B E E'),
+     melody:'76:2 83:2 80:2 76:2 | 81:2 80:1 76:1 73:4 | 80:2 83:2 88:2 83:2 | 83:2 80:2 76:4 | 76:2 83:2 80:2 78:2 | 81:3 80:1 76:2 73:2 | 78:2 83:2 80:2 76:2 | 76:6 71:2 | 88:2 83:2 80:2 83:2 | 81:2 83:2 88:2 85:2 | 80:2 76:2 73:2 76:2 | 78:3 80:1 83:4 | 81:2 80:2 76:2 73:2 | 78:2 76:2 71:2 75:2 | 76:4 83:2 80:2 | 76:6 -:2'}
+};
+Object.keys(TRACKS).forEach(function(k){
+  TRACKS[k].notes=parseMelody(TRACKS[k].melody);
+  TRACKS[k].steps=TRACKS[k].bars.length*8;
+});
 function scheduleStep(tr,step,t,stepDur){
   var bar=Math.floor(step/8)%tr.bars.length, beat=step%8, B=tr.bars[bar];
-  var chord=B.c, top=chord[chord.length-1];
+  var chord=B.c, top=chord[chord.length-1], secB=bar>=8;
   /* melody: singing voice up front （啊/喔 hum), instrument doubling
      softly underneath; market = three-auntie chorus */
   for(var i=0;i<tr.notes.length;i++){
     var n=tr.notes[i];
     if(n[0]!==step) continue;
     var vdur=stepDur*n[2]*0.92;
-    var vowel=n[2]>=2?'a':((step%4<2)?'a':'o');
+    var vowel=tr.vowel||(n[2]>=2?'a':((step%4<2)?'a':'o'));
     if(tr.chorus){
       voiceNote(n[1],t,vdur,tr.voiceVol,tr.echo,vowel,-8,-0.38);
       voiceNote(n[1],t+0.012,vdur,tr.voiceVol*1.05,tr.echo,vowel,0,0);
       voiceNote(n[1],t+0.024,vdur,tr.voiceVol,tr.echo,vowel,9,0.38);
     }else voiceNote(n[1],t,vdur,tr.voiceVol,tr.echo,vowel,0,0);
-    leadNote(tr.lead,n[1]+(tr.leadOct||0),t,stepDur*n[2]*0.96,tr.leadVol,tr.echo,null,null);
+    var lv=tr.leadVol*((tr.style==='market'&&secB)?1.55:1);
+    leadNote(tr.lead,n[1]+(tr.leadOct||0),t,stepDur*n[2]*0.96,lv,tr.echo,null,null);
     tr._lastMidi=n[1]; tr._lastEnd=step+n[2];
   }
   if(tr.style==='title'){
-    if(beat===0){ bassNote(B.b,t,stepDur*1.7,0.095); drumHit(t,0.07,140); }
-    if(beat===4){ bassNote(B.b+7,t,stepDur*1.7,0.085); drumHit(t,0.055,140); }
+    if(beat===0){ bassNote(B.b,t,stepDur*1.7,0.095); drumHit(t,0.06,140); }
+    if(beat===4){ bassNote(B.b+7,t,stepDur*1.7,0.085); drumHit(t,0.05,140); }
     if(beat===2||beat===6){
       chordPad('accordion',chord,t,stepDur*1.4,0.03,tr.echo,0.02);
-      noiseAt(t,0.09,'bandpass',1850,1500,0.022,musicGain,0.003,0.05);
+      noiseAt(t,0.09,'bandpass',1850,1500,0.02,musicGain,0.003,0.05);
     }
-    if(beat===3||beat===7) yueqinNote(top+12,t,0.03,tr.echo);
-    shakerHit(t,beat%2?0.013:0.008,false);
-    if(beat===7) woodHit(t,0.012,1080);
-    if(step===56) gongHit(t,0.03,196,1.6);
-    if(step===62) cymbalHit(t,0.03,0.6);
-  }else if(tr.style==='nakasi'){
-    if(beat===0) bassNote(B.b,t,stepDur*1.7,0.1);
-    if(beat===4) bassNote(B.b+7,t,stepDur*1.7,0.09);
-    if(beat===2||beat===6)
-      chordPad('accordion',chord,t,stepDur*1.5,0.027,tr.echo,0.02);
     if(beat===3||beat===7) yueqinNote(top+12,t,0.028,tr.echo);
+    if(secB&&beat===0) chordPad('strings',chord.map(function(m){return m+12;}),t,stepDur*7.6,0.008,tr.echo,0.5);
+    shakerHit(t,beat%2?0.012:0.007,false);
+    if(beat===7) woodHit(t,0.011,1080);
+    if(step===120) gongHit(t,0.03,196,1.6);
+    if(step===126) cymbalHit(t,0.028,0.6);
+  }else if(tr.style==='nakasi'){
+    /* driving eighth-note bass + offbeat organ/accordion stabs */
+    if(beat%2===0) bassNote(beat===4?B.b+7:(beat===6?B.b+12:B.b),t,stepDur*1.5,beat===0?0.105:0.085);
+    if(beat===2||beat===6){
+      chordPad('organ',chord,t,stepDur*1.2,0.034,tr.echo,0.01);
+      chordPad('accordion',chord,t,stepDur*1.2,0.02,tr.echo,0.01);
+      noiseAt(t,0.1,'bandpass',1850,1500,0.036,musicGain,0.003,0.05);
+    }
     if(beat===0||beat===4) drumHit(t,0.13,152);
-    if(beat===2||beat===6)
-      noiseAt(t,0.1,'bandpass',1850,1500,0.034,musicGain,0.003,0.05);
-    shakerHit(t,beat%2?0.015:0.009,false);
-    if(beat===7) woodHit(t,0.014,1080);
+    if(secB&&(beat===1||beat===5)) leadNote('organ',top+12,t,stepDur*0.9,0.03,tr.echo,null,null);
+    if(secB&&beat===7) woodHit(t,0.014,1160);
+    shakerHit(t,beat%2?0.016:0.009,false);
   }else if(tr.style==='market'){
     /* 月琴掃弦: every eighth, chord tones rolling */
     var idx=[0,1,2,1,0,1,2,1][beat]%chord.length;
@@ -1086,67 +1111,58 @@ function scheduleStep(tr,step,t,stepDur){
     /* 鑼鼓鈸: 大鼓 on the beat, 鈸 ching, 梆子 ticking, 小鑼 at bar end */
     if(beat===0||beat===4) drumHit(t,0.13,138);
     if(bar%4===3&&beat===7) drumHit(t,0.1,150);
-    if(bar===7&&beat>=4) drumHit(t,0.07+beat*0.014,155);
+    if((bar===7||bar===15)&&beat>=4) drumHit(t,0.07+beat*0.014,155);
     if(beat===2||beat===6){ cymbalHit(t,0.024,0.2); chordPad('accordion',chord,t,stepDur*1.3,0.02,tr.echo,0.02); }
     if(beat%2===1) cymbalHit(t,0.011,0.09);
     woodHit(t,beat%2?0.011:0.019,beat%2?1160:940);
-    if(beat===7&&bar<7) gongHit(t,0.02,880,0.55);
+    if(beat===7&&bar<15) gongHit(t,0.02,880,0.55);
     if(step===0) gongHit(t,0.04,147,1.8);
-    if(step===32) gongHit(t,0.034,147,1.6);
-    if(step===56) gongHit(t,0.038,165,1.8);
-    if(step===62) cymbalHit(t,0.04,0.7);
+    if(step===64) gongHit(t,0.036,147,1.6);
+    if(step===120) gongHit(t,0.038,165,1.8);
+    if(step===126) cymbalHit(t,0.04,0.7);
   }else if(tr.style==='dept'){
-    var pidx=[0,1,2,1,2,1,0,1][beat]%chord.length;
-    pianoNote(chord[pidx]+(beat===4?12:0),t,beat%2?0.04:0.052,tr.echo);
+    /* folk-jazz piano comping + walking bass + brush drums */
+    if(beat===0) chord.forEach(function(m,j){ pianoNote(m+12,t+j*0.03,0.045,tr.echo); });
+    if(beat===3||beat===6) chord.forEach(function(m,j){ pianoNote(m+12,t+j*0.02,0.032,tr.echo); });
+    if(secB&&(beat===1||beat===5||beat===7))
+      pianoNote(chord[beat%chord.length]+24,t,0.03,tr.echo);
+    if(beat===0) bassNote(B.b,t,stepDur*1.8,0.09);
+    if(beat===2) bassNote(chord[1]-12,t,stepDur*1.8,0.075);
+    if(beat===4) bassNote(B.b+7,t,stepDur*1.8,0.08);
+    if(beat===6) bassNote(B.b+10,t,stepDur*1.8,0.07);
+    shakerHit(t,(beat===2||beat===6)?0.02:0.009,true); /* 鼓刷 */
+    if(beat===0) drumHit(t,0.035,145);
+    if(secB&&beat===0) chordPad('strings',chord,t,stepDur*7.6,0.009,tr.echo,0.5);
+  }else if(tr.style==='airport'){
+    /* guitar fingerpicking + soft organ pad + wind bells */
+    var gidx=[0,1,2,1][beat/2|0]%chord.length;
+    if(beat%2===0) guitarNote(chord[gidx]+12,t,beat===0?0.055:0.045,tr.echo);
+    if(secB&&(beat===3||beat===7)) guitarNote(top+12,t,0.034,tr.echo);
     if(beat===0){
-      chordPad('strings',chord,t,stepDur*4.3,0.009,tr.echo,0.3);
-      bassNote(B.b,t,stepDur*1.7,0.085); drumHit(t,0.045,145);
+      chordPad('organ',chord,t,stepDur*7.6,0.015,tr.echo*0.7,0.4);
+      bassNote(B.b,t,stepDur*3.6,0.075);
     }
-    if(beat===4){ bassNote(B.b+7,t,stepDur*1.7,0.075); drumHit(t,0.035,145); }
-    if(beat===2||beat===6){
-      chordPad('accordion',chord,t,stepDur*1.3,0.024,tr.echo,0.02);
-      shakerHit(t,0.008,true);
-    }
-    if(beat===7) yueqinNote(top+12,t,0.026,tr.echo);
-  }else if(tr.style==='airport'){ /* airport 溫暖輕快 */
+    if(beat===4) bassNote(B.b+7,t,stepDur*3.6,0.065);
+    if(secB&&beat===0) drumHit(t,0.03,140);
+    shakerHit(t,beat%2?0.006:0.004,false);
+    if(step===30) bellNote(88,t,0.02,tr.echo);
+    if(step===62) bellNote(85,t,0.018,tr.echo);
+    if(step===94) bellNote(90,t,0.02,tr.echo);
+    if(step===126) bellNote(88,t,0.018,tr.echo);
+  }else{ /* space: synth pad + star-bell arpeggio + ethereal voice */
     if(beat===0){
-      chordPad('organ',chord,t,stepDur*4.3,0.016,tr.echo*0.7,0.25);
-      bassNote(B.b,t,stepDur*1.7,0.08); drumHit(t,0.04,140);
+      synthPad(chord,t,stepDur*8.4,0.032,tr.echo);
+      if(secB) synthPad(chord.map(function(m){return m+12;}),t,stepDur*8.4,0.014,tr.echo);
+      bassNote(B.b-12,t,stepDur*7.6,0.07);
     }
-    if(beat===4){
-      chordPad('accordion',chord,t,stepDur*4.3,0.014,tr.echo,0.2);
-      bassNote(B.b+7,t,stepDur*1.7,0.07); drumHit(t,0.032,140);
-    }
-    if(beat===2) yueqinNote(chord[1]+12,t,0.032,tr.echo);
-    if(beat===6) yueqinNote(top+12,t,0.032,tr.echo);
-    if(beat===3||beat===7) yueqinNote(chord[0]+12,t,0.026,tr.echo);
-    shakerHit(t,beat%2?0.007:0.005,false);
-    if(step===30) bellNote(84,t,0.02,tr.echo);
-    if(step===62) bellNote(86,t,0.018,tr.echo);
-    if(step===56) cymbalHit(t,0.022,0.7);
-  }else{ /* space: 鄉土人聲 + 太空合成器 + 風鈴星星 */
-    if(beat===0){
-      chordPad('organ',chord,t,stepDur*7.6,0.02,tr.echo,0.5);
-      chordPad('strings',chord.map(function(m){return m+12;}),t,stepDur*7.6,0.007,tr.echo,0.6);
-      bassNote(B.b,t,stepDur*1.8,0.085); drumHit(t,0.05,142);
-    }
-    if(beat===4){
-      chordPad('accordion',chord,t,stepDur*1.5,0.024,tr.echo,0.02);
-      bassNote(B.b+7,t,stepDur*1.8,0.075); drumHit(t,0.04,142);
-    }
-    if(beat===2||beat===6){
-      chordPad('accordion',chord,t,stepDur*1.3,0.02,tr.echo,0.02);
-      noiseAt(t,0.09,'bandpass',1850,1500,0.02,musicGain,0.003,0.08);
-    }
-    if(beat===3||beat===7) yueqinNote(top+12,t,0.026,tr.echo);
-    /* twinkling stars: wind-bell pentatonic sparkles high above */
-    var sparkle=[0,3,6,11,14,19,22,27,30,35,38,43,46,51,54,59,62];
-    if(sparkle.indexOf(step)>=0)
-      bellNote(chord[step%chord.length]+24,t,0.016,tr.echo);
-    if(step===15||step===47) bellNote(88,t,0.014,tr.echo);
-    if(step===31) bellNote(91,t,0.013,tr.echo);
-    shakerHit(t,beat%2?0.008:0.005,false);
-    if(step===56) cymbalHit(t,0.02,0.8);
+    if(beat===4) bassNote(B.b+7-12,t,stepDur*3.6,0.05);
+    /* twinkling stars: wind-bell arpeggio high above the pad */
+    var aidx=[0,1,2,1,2,1,0,1][beat]%chord.length;
+    bellNote(chord[aidx]+24,t,beat%2?0.013:0.017,tr.echo);
+    if(secB&&beat===6) bellNote(top+31,t,0.012,tr.echo);
+    if(step===31) bellNote(95,t,0.013,tr.echo);
+    if(step===95) bellNote(93,t,0.013,tr.echo);
+    if(secB) shakerHit(t,beat%2?0.005:0.003,false);
   }
 }
 function bgmTick(){
@@ -1157,7 +1173,7 @@ function bgmTick(){
     var tr=bgmTrack, stepDur=60/tr.bpm/2;
     var t=bgmNext+((bgmStep%2===1&&tr.swing)?stepDur*tr.swing:0);
     scheduleStep(tr,bgmStep,t,stepDur);
-    bgmStep=(bgmStep+1)%64;
+    bgmStep=(bgmStep+1)%(tr.steps||128);
     bgmNext+=stepDur;
   }
 }
@@ -5493,8 +5509,29 @@ var LEVELS={
      hint:'搖桿漂浮・拖曳轉頭・⬆⬇ 上升下降・氧氣罩裡認臉'}
 };
 var usedSeatedKeys={};
-var levelResults={};   // level -> {used, wrong, score}
+/* Scoring is by OVERALL time: every attempt's play time accumulates
+   per level — timeouts, 3-wrong-pick failures and retries all count,
+   not just the winning attempt. levelStats survives retries and even
+   voluntary replays of a won level, so time can never be erased. */
+var levelStats={};     // level -> {time (cumulative sec), fails, wrong}
+var levelResults={};   // level -> {used (cumulative), attempt, fails, wrong}
 var finalRank=null, finalRegistered=false;
+function statFor(lv){
+  if(!levelStats[lv]) levelStats[lv]={time:0,fails:0,wrong:0};
+  return levelStats[lv];
+}
+function resetRun(){
+  levelStats={}; levelResults={}; finalRank=null; finalRegistered=false;
+}
+function runTimeSoFar(includeCurrentAttempt){
+  var t=0;
+  for(var i=1;i<=5;i++) if(levelStats[i]) t+=levelStats[i].time;
+  if(includeCurrentAttempt) t+=Math.max(0,ROUND_TIME-timeLeft);
+  return t;
+}
+function scoreForTime(totalSec){
+  return Math.max(0,Math.round(10000-totalSec*5));
+}
 var level=1, activeScene=gameScene;
 var SPAWN=LEVELS[1].spawn, BOUNDS=LEVELS[1].bounds;
 var COLLIDERS=STATION_COLLIDERS, BOX_COLLIDERS=[], RAMPS=[];
@@ -6649,6 +6686,9 @@ function updateHUD(){
   var bar=$('timerBar');
   bar.style.width=(Math.max(0,timeLeft)/ROUND_TIME*100)+'%';
   bar.classList.toggle('low',timeLeft<=10);
+  var totSec=Math.floor(runTimeSoFar(state==='playing'));
+  $('totalClock').textContent='整體時間 '+Math.floor(totSec/60)+':'+
+    ('0'+(totSec%60)).slice(-2)+'（含失敗重試）';
   var dots=document.querySelectorAll('#chances .dot');
   dots.forEach(function(d,i){ d.classList.toggle('lost',i>=chancesLeft); });
 }
@@ -6747,7 +6787,8 @@ function toIntro(){
   var c=INTRO[level];
   $('introKicker').textContent=c.kicker;
   $('introTitle').textContent=c.title;
-  $('introDesc').innerHTML=c.desc;
+  $('introDesc').innerHTML=c.desc+
+    '<br><b>成績算整體時間：失敗重試花的時間也會算進去，越快找到阿母分數越高！</b>';
   $('startBtn').textContent=c.start;
   resetPlayer();
   buildCrowd();
@@ -6776,9 +6817,11 @@ function winRound(rec){
   showBubble(rec,'哩來啊！阿母在這啦！',3);
   spawnHearts(rec);
   var used=ROUND_TIME-timeLeft;
-  var score=Math.round(timeLeft/ROUND_TIME*1200+chancesLeft*150+300);
   var wonLevel=level;
-  levelResults[wonLevel]={used:used,wrong:3-chancesLeft,score:score};
+  var st=statFor(wonLevel);
+  st.time+=used; st.wrong+=3-chancesLeft;
+  levelResults[wonLevel]={used:st.time,attempt:used,fails:st.fails,wrong:st.wrong};
+  var runTotal=runTimeSoFar(false);
   var WIN={
     1:{title:'找到了！阿母在這啦！',
        body:'從板南線月台一整排紫色羽絨外套裡認出阿母，',
@@ -6806,11 +6849,13 @@ function winRound(rec){
     var w=WIN[wonLevel];
     $('resultEmoji').textContent='🎉';
     $('resultTitle').textContent=w.title;
-    $('resultDesc').innerHTML='你在 <b>'+used.toFixed(1)+' 秒</b>內，'+w.body+
+    $('resultDesc').innerHTML='這次你在 <b>'+used.toFixed(1)+' 秒</b>內，'+w.body+
       (chancesLeft===3?'一次都沒認錯，根本是阿母雷達！'
         :(chancesLeft===2?'只認錯一位阿姨，很厲害！':'驚險過關，差一點就找不到阿母了！'))+
       w.next;
-    $('scoreNum').textContent=score;
+    $('scoreLine').innerHTML='本關累計 <b>'+fmtTime(st.time)+'</b>'+
+      (st.fails?'（失敗 '+st.fails+' 次）':'（一次就找到！）')+
+      '<br>目前整體時間 <b>'+fmtTime(runTotal)+'</b>（含所有失敗重試）';
     $('scoreLine').classList.remove('hidden');
     $('nextLevelBtn').textContent=w.btn;
     $('nextLevelBtn').classList.remove('hidden');
@@ -6829,6 +6874,11 @@ function loseRound(reason){
   var mom=crowd.filter(function(r){return r.isMom;})[0];
   if(mom) showBubble(mom,'阿母在這啦，你沒看到喔？',3);
   var lostLevel=level;
+  /* failed attempts count toward the overall time too */
+  var attemptTime=Math.max(0,ROUND_TIME-timeLeft);
+  var lst=statFor(lostLevel);
+  lst.time+=attemptTime; lst.fails++; lst.wrong+=3-chancesLeft;
+  var runTotal=runTimeSoFar(false);
   var TIME_LOSE={
     1:'一分鐘到了，板南線列車進站，阿母跟著人群上車了……黃色圈圈裡那位就是她！',
     2:'三分鐘到了，阿母買完菜、騎著機車回家了……黃色圈圈裡那位就是她！',
@@ -6843,6 +6893,9 @@ function loseRound(reason){
     $('resultDesc').innerHTML=(reason==='time'
       ? TIME_LOSE[lostLevel]
       : '認錯 3 位阿姨了！阿母在黃色圈圈裡看著你，哭笑不得。')+
+      '<br>這次花了 <b>'+fmtTime(attemptTime)+'</b>，'+LEVELS[lostLevel].name+
+      '已累計 <b>'+fmtTime(lst.time)+'</b>（失敗 '+lst.fails+' 次），'+
+      '目前整體時間 <b>'+fmtTime(runTotal)+'</b>——失敗重試的時間也會算進總成績喔！'+
       '<br>記住阿母的臉，再挑戰一次'+LEVELS[lostLevel].name+'！';
     $('scoreLine').classList.add('hidden');
     $('nextLevelBtn').classList.add('hidden');
@@ -7008,7 +7061,7 @@ $('confirmBtn').addEventListener('click',function(){
 });
 $('rememberBtn').addEventListener('click',function(){
   audio(); sfxPop(); level=1;
-  levelResults={}; finalRank=null; finalRegistered=false;
+  resetRun();
   $('previewWrap').classList.add('hidden');
   toIntro();
 });
@@ -7028,7 +7081,7 @@ function toSetup(){
   audio(); sfxPop();
   state='setup'; level=1;
   setSceneAudio(0);
-  levelResults={}; finalRank=null; finalRegistered=false;
+  resetRun();
   $('resultWrap').classList.add('hidden');
   $('finalWrap').classList.add('hidden');
   $('introWrap').classList.add('hidden');
@@ -7042,7 +7095,7 @@ $('changePhotoBtn').addEventListener('click',toSetup);
 $('finalChangePhotoBtn').addEventListener('click',toSetup);
 $('playAgainBtn').addEventListener('click',function(){
   audio(); sfxPop();
-  level=1; levelResults={}; finalRank=null; finalRegistered=false;
+  level=1; resetRun();
   toIntro();
 });
 
@@ -7055,21 +7108,38 @@ function fmtTime(sec){
   return m+' 分 '+(r<10?'0':'')+r.toFixed(1)+' 秒';
 }
 function totalStats(){
-  var totalTime=0,totalScore=0;
+  /* overall time = sum of every level's cumulative time (all failed
+     attempts and retries included); score falls as it grows */
+  var totalTime=0,totalFails=0,totalWrong=0;
   for(var i=1;i<=5;i++){
-    if(levelResults[i]){ totalTime+=levelResults[i].used; totalScore+=levelResults[i].score; }
+    if(levelResults[i]){
+      totalTime+=levelResults[i].used;
+      totalFails+=levelResults[i].fails||0;
+      totalWrong+=levelResults[i].wrong||0;
+    }
   }
-  return {time:totalTime,score:totalScore};
+  return {time:totalTime,fails:totalFails,wrong:totalWrong,
+          score:scoreForTime(totalTime)};
 }
+/* Leaderboard V2 (overall-time scoring). Old V1 records were scored
+   by winning-attempt time only and are incompatible, so clear the
+   old board exactly once — only the leaderboard, nothing else. */
+(function clearOldBoardOnce(){
+  try{
+    if(localStorage.getItem('amuScoreV2_20261223')) return;
+    localStorage.removeItem('momGameLeaderboardV1');
+    localStorage.setItem('amuScoreV2_20261223','1');
+  }catch(e){}
+})();
 function loadBoard(){
   try{
-    var raw=localStorage.getItem('momGameLeaderboardV1');
+    var raw=localStorage.getItem('momGameLeaderboardV2');
     var arr=raw?JSON.parse(raw):[];
     return Array.isArray(arr)?arr:[];
   }catch(e){ return []; }
 }
 function saveBoard(arr){
-  try{ localStorage.setItem('momGameLeaderboardV1',JSON.stringify(arr)); }catch(e){}
+  try{ localStorage.setItem('momGameLeaderboardV2',JSON.stringify(arr)); }catch(e){}
 }
 function renderBoard(highlight){
   var board=loadBoard();
@@ -7084,7 +7154,8 @@ function renderBoard(highlight){
     rank.textContent=medals[i]||(i+1);
     var nm=document.createElement('span'); nm.className='bname'; nm.textContent=en.name;
     var meta=document.createElement('span'); meta.className='bmeta';
-    meta.innerHTML='<b>'+en.score+' 分</b>・'+fmtTime(en.totalTime)+'<br>'+en.date;
+    meta.innerHTML='<b>'+en.score+' 分</b>・整體 '+fmtTime(en.totalTime)+'<br>'+
+      (en.fails?'失敗 '+en.fails+' 次・':'一次通關・')+en.date;
     li.appendChild(rank); li.appendChild(nm); li.appendChild(meta);
     list.appendChild(li);
   });
@@ -7101,10 +7172,12 @@ function showFinal(){
   for(var i=1;i<=5;i++){
     var r=levelResults[i];
     html+='<div class="row"><span>'+names[i]+'</span><span>'+
-      (r?fmtTime(r.used)+'・認錯 '+r.wrong+' 次・'+r.score+' 分':'—')+'</span></div>';
+      (r?fmtTime(r.used)+(r.fails?'（失敗 '+r.fails+' 次）':'（一次就找到）'):'—')+
+      '</span></div>';
   }
   var tot=totalStats();
-  html+='<div class="row total"><span>找阿母總時間</span><b>'+fmtTime(tot.time)+'</b></div>';
+  html+='<div class="row total"><span>整體總時間（含失敗重試）</span><b>'+fmtTime(tot.time)+'</b></div>';
+  if(tot.fails) html+='<div class="row"><span>失敗重試共</span><span>'+tot.fails+' 次（時間已全數計入）</span></div>';
   html+='<div class="row total"><span>總分</span><b>'+tot.score+' 分</b></div>';
   $('finalStats').innerHTML=html;
   var board=loadBoard();
@@ -7128,7 +7201,8 @@ $('registerBtn').addEventListener('click',function(){
   var name=($('playerName').value||'').trim().slice(0,12)||'找阿母高手';
   var now=new Date();
   var dateStr=now.getFullYear()+'/'+('0'+(now.getMonth()+1)).slice(-2)+'/'+('0'+now.getDate()).slice(-2);
-  var entry={name:name,totalTime:Math.round(tot.time*10)/10,score:tot.score,date:dateStr};
+  var entry={name:name,totalTime:Math.round(tot.time*10)/10,score:tot.score,
+             fails:tot.fails,date:dateStr};
   var board=loadBoard();
   board.push(entry);
   board.sort(function(a,b){ return b.score-a.score||a.totalTime-b.totalTime; });
@@ -7420,8 +7494,8 @@ function makeSouvenir(keepLayout){
   ctx.font='700 30px "Noto Sans TC",sans-serif'; ctx.fillStyle='#7b2d8e';
   ctx.fillText('Finding Amu・WHERE IS MY MOM?',46,PH+118);
   ctx.textAlign='right';
-  ctx.fillStyle='#33124a'; ctx.font='900 44px "Noto Sans TC",sans-serif';
-  ctx.fillText('總時間 '+fmtTime(tot.time)+'・'+tot.score+' 分',W-44,PH+74);
+  ctx.fillStyle='#33124a'; ctx.font='900 40px "Noto Sans TC",sans-serif';
+  ctx.fillText('整體總時間 '+fmtTime(tot.time)+'・'+tot.score+' 分',W-44,PH+74);
   ctx.font='700 32px "Noto Sans TC",sans-serif'; ctx.fillStyle='#7b2d8e';
   ctx.fillText((finalRank?'排行榜第 '+finalRank+' 名・':'')+dateStr,W-44,PH+118);
   ctx.textAlign='left';
@@ -7434,7 +7508,8 @@ function makeSouvenir(keepLayout){
     return m+':'+('0'+r).slice(-2);
   }
   for(var li=1;li<=5;li++){
-    per.push(nm[li-1]+' '+(levelResults[li]?fmtShort(levelResults[li].used):'—'));
+    var lr=levelResults[li];
+    per.push(nm[li-1]+' '+(lr?fmtShort(lr.used)+(lr.fails?'（失敗'+lr.fails+'次）':''):'—'));
   }
   ctx.fillText(per.join('　・　'),46,PH+182);
   ctx.textAlign='right';
